@@ -26,6 +26,7 @@ knitr::opts_chunk$set(echo = TRUE)
 library(dplyr)
 library(ggplot2)# for plots
 library(scales)#wrapping text in ggplot
+library(tidyverse)
 
 
 
@@ -34,7 +35,7 @@ library(scales)#wrapping text in ggplot
 
 ```{r read csv}
 data <- read.csv("data.csv")
-
+data_student <- read.csv("data_students.csv")
 
 ```
 
@@ -142,3 +143,47 @@ ggplot(data, aes(x = Q29)) +
   scale_y_continuous(labels = label_wrap(10), expand = c(0,0), breaks = c(0, 2, 4, 6, 8, 10))+
   theme_classic()
 ```
+
+# Student Analysis
+
+## Figure 4: Do you want a job working with insects?
+```{r figure 4}
+data_student$insect_job = factor(data_student$insect_job, levels = c("Yes", "No", "Maybe", "No response"), ordered = TRUE)
+ggplot(data_student, aes(x = insect_job)) +
+  geom_bar(fill = "aquamarine4", width = 0.5)+
+  labs(
+    x = "After completing this degree, would you consider working with insects in the future?",
+    y = "Number of respondents"
+  ) +
+  scale_x_discrete(labels = label_wrap(10))+
+  scale_y_continuous(labels = label_wrap(10), expand = c(0,0), breaks = c(0, 5, 10, 15, 20, 25))+
+  theme_classic()
+```
+
+## Figure 5: ranking of assessment types
+```{r figure 5}
+#### stacked  graph with all the ranks
+
+data_student_rankings_long <- data_student %>%
+ select(27:32) %>%                       # Selects columns AA through AF
+  filter(if_any(everything(), ~ !is.na(.))) %>% # Removes blank rows
+  pivot_longer(
+    cols = everything(),
+    names_to = "Category",
+    values_to = "Rank"
+  ) %>%
+  filter(!is.na(Rank))   
+ggplot(data_student_rankings_long, aes(x = Category, fill = factor(Rank))) +
+  geom_bar(position = "fill") +  # Shows percentages (use "stack" for raw counts)
+  coord_flip() +                 # Makes bars horizontal
+  scale_y_continuous(labels = scales::percent) +
+  scale_fill_viridis_d(direction = -1, name = "1 most preferred, 6 is least preferred") +
+  labs(
+    title = "Survey Ranking Distribution by Category",
+    x = "Category",
+    y = "Percentage of Responses"
+  ) +
+  theme_minimal()
+
+```
+
